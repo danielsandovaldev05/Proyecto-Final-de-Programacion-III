@@ -38,6 +38,7 @@ dependencies:
   
   ffi: ^2.1.2   ##Comunicación entre Dart <-> C++
   path_provider: ^2.1.3   #Para encontrar las rutas de las librerias nativas
+  http: ^1.2.1   #para utilizar importaciones de la librería de http
 
 dev_dependencies:
   flutter_test:

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'services/api_service.dart';
+import 'models/dato_modelo.dart';
 
 void main() {
   runApp(const ProyectoFinalProgramacionIII());
@@ -10,7 +12,7 @@ class ProyectoFinalProgramacionIII extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Gestión de Información Externa',
+      title: 'Fase 1 - Conectividad API',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
@@ -29,35 +31,67 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Aquí es donde sincronizarás los datos con la API y el C++ (Fase 2)
-  
+  // Instancia del servicio que creamos
+  final ApiService _apiService = ApiService();
+  late Future<List<DatoModelo>> _futureTodos;
+
+  @override
+  void initState() {
+    super.initState();
+    // Iniciamos la descarga de datos al abrir la app
+    _futureTodos = _apiService.obtenerTareas();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Proyecto Final - Programación III'),
-        backgroundColor: Colors.blueAccent,
+        title: const Text('Fase 1: Prueba de Conectividad'),
+        centerTitle: true,
+        backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
       ),
-      body: const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.api_rounded, size: 80, color: Colors.blue),
-            SizedBox(height: 20),
-            Text(
-              'Esperando conexión con API...',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 40, vertical: 10),
-              child: Text(
-                'Fase 1: Definición de Estructura y Conectividad',
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
+      body: FutureBuilder<List<DatoModelo>>(
+        future: _futureTodos,
+        builder: (context, snapshot) {
+          // 1. Mientras carga
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          // 2. Si hay un error (ej. no hay internet)
+          else if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+          // 3. Cuando los datos llegan con éxito
+          else if (snapshot.hasData) {
+            final tareas = snapshot.data!;
+            return ListView.builder(
+              itemCount: tareas.length,
+              itemBuilder: (context, index) {
+                final tarea = tareas[index];
+                return ListTile(
+                  leading: CircleAvatar(child: Text('${tarea.idTarea}')),
+                  title: Text(tarea.titulo),
+                  subtitle: Text('Usuario: ${tarea.idUsuario}'),
+                  trailing: Icon(
+                    tarea.Completado ? Icons.check_circle : Icons.pending,
+                    color: tarea.Completado ? Colors.green : Colors.orange,
+                  ),
+                );
+              },
+            );
+          }
+          return const Center(child: Text('No hay datos disponibles'));
+        },
+      ),
+      // Botón para refrescar y demostrar "Sincronización"
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          setState(() {
+            _futureTodos = _apiService.obtenerTareas();
+          });
+        },
+        child: const Icon(Icons.refresh),
       ),
     );
   }
